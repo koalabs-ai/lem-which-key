@@ -57,6 +57,19 @@
       (ok (= 40 (loop :for page :in (lem-which-key::layout items 60 5)
                       :sum (loop :for column :in page :sum (length (cddr column)))))))))
 
+(deftest keys-for-the-pages
+  (flet ((step-of (name) (lem-which-key::page-step (first (lem-core::parse-keyspec name)))))
+    (ok (equal '(1 -1 1 nil) (mapcar #'step-of '("PageDown" "PageUp" "C-h" "3")))))
+  (with-text (buffer "text")
+    (testing "only a free key changes the page"
+      (ok (lem-which-key::free-key-p (lem-core::parse-keyspec "C-x PageDown")))
+      (ng (lem-which-key::free-key-p (lem-core::parse-keyspec "C-x C-h"))))
+    (testing "a list with pages says how to change them"
+      (let ((lem-which-key::*max-height* 0.1))
+        (ok (< 1 (lem-which-key::show (lem-core::parse-keyspec "C-x"))))
+        (ok (search "PageDown" (lem:buffer-text (lem:window-buffer lem-which-key::*window*))))
+        (lem-which-key::hide)))))
+
 (deftest open-and-close
   (with-text (buffer "text")
     (ok (= 1 (min 1 (lem-which-key::show (lem-core::parse-keyspec "C-x")))))

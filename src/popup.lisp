@@ -62,6 +62,19 @@ Returns the pages; a page is a list of columns, and a column (KEY-WIDTH LABEL-WI
       (unless (= row (1- rows)) (insert-character point #\Newline))))
   (buffer-start (buffer-point buffer)))
 
+(defun page-hint (pages)
+  (format nil "page ~D of ~D   PageDown PageUp" (1+ (mod *page* pages)) pages))
+
+(defun page-step (key)
+  "How many pages KEY moves, or nil.  C-h is the key of Emacs, but after C-x it is a command of Lem."
+  (cond ((or (match-key key :sym "PageDown") (match-key key :ctrl t :sym "h")) 1)
+        ((match-key key :sym "PageUp") -1)))
+
+(defun free-key-p (keys)
+  "True when KEYS do nothing.  For them Lem answers with the command that writes a letter."
+  (let ((found (lem-core::lookup-keybind keys)))
+    (or (null found) (member (bound-command found) '(nil self-insert undefined-key) :test #'string-equal))))
+
 (defun hide ()
   (when *window*
     (let ((window (shiftf *window* nil)))
@@ -81,15 +94,14 @@ Returns the pages; a page is a list of columns, and a column (KEY-WIDTH LABEL-WI
                (buffer (make-buffer "*which-key*" :temporary t :enable-undo-p nil)))
           (setf (variable-value 'line-wrap :buffer buffer) nil)
           (write-page buffer page (reduce #'max page :key (lambda (c) (- (length c) 2))))
-          (let ((rows (reduce #'max page :key (lambda (c) (- (length c) 2)))))
+          (when (rest pages)
+            (insert-string (buffer-end-point buffer) (format nil "~% ~A" (page-hint (length pages)))
+                           :attribute 'separator-attribute))
+          (let ((rows (+ (reduce #'max page :key (lambda (c) (- (length c) 2))) (if (rest pages) 1 0))))
             (setf *window* (make-floating-window :buffer buffer :x 2
                                                  :y (max 1 (- (display-height) rows 2))
                                                  :width width :height rows :use-border t)))
           (length pages)))))
-
-(defun title (prefix pages)
-  (format nil "~A-~:[~;   page ~D of ~D, C-h: next~]" (keys-text prefix) (> pages 1)
-          (1+ (mod *page* (max 1 pages))) pages))
 
 (defun typed-prefix ()
   "The keys typed so far, when they are the start of a longer key."
@@ -106,10 +118,10 @@ Returns the pages; a page is a list of columns, and a column (KEY-WIDTH LABEL-WI
                                       (round (* 1000 *delay*))))
              (loop
                (let ((key (funcall next)))
-                 (cond ((and shown (> pages 1) (match-key key :ctrl t :sym "h")
-                             (null (lem-core::lookup-keybind (append prefix (list key)))))
+                 (cond ((and shown (> pages 1) (page-step key)
+                             (free-key-p (append prefix (list key))))
                         (pop lem-core::*this-command-keys*)
-                        (incf *page*)
+                        (incf *page* (page-step key))
                         (show-page)
                         (redraw-display))
                        (t (return key))))))
