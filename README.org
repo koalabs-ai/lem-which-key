@@ -2,6 +2,8 @@
 
 Type the start of a key, such as =C-x=, and wait half a second: a list shows every key that can follow and what it does. Keep typing as usual and it goes away. Inspired by which-key for Emacs.
 
+[[file:demo/which-key.gif]]
+
 Works with Lem 2.3.0 and with the development version.
 
 * Install
@@ -19,7 +21,7 @@ Clone it and load it from =init.lisp=:
 
 * Use
 
-- =C-h= shows the next page, when there is more than one.
+- =PageDown= and =PageUp= change the page, when there is more than one. =C-h= does it too, unless it is part of a longer key, as in =C-x C-h=.
 - =M-x which-key-show= asks for the start of a key and does not wait.
 - Fast typing never sees the list, and it does not appear while a macro is recorded.
 
