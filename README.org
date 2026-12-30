@@ -1,0 +1,36 @@
+#+TITLE: lem-which-key
+
+Type the start of a key, such as =C-x=, and wait half a second: a list shows every key that can follow and what it does. Keep typing as usual and it goes away. Inspired by which-key for Emacs.
+
+Works with Lem 2.3.0 and with the development version.
+
+* Install
+
+Clone it and load it from =init.lisp=:
+
+#+begin_src lisp
+(asdf:load-asd #p"/path/to/lem-which-key/lem-which-key.asd")
+(asdf:load-system "lem-which-key")
+
+(lem-which-key:which-key-mode)
+(setf lem-which-key:*delay* 0.5)      ; seconds before the list
+(push '("C-x p" . "project") lem-which-key:*labels*) ; a name for a group
+#+end_src
+
+* Use
+
+- =C-h= shows the next page, when there is more than one.
+- =M-x which-key-show= asks for the start of a key and does not wait.
+- Fast typing never sees the list, and it does not appear while a macro is recorded.
+
+* Tests
+
+=scripts/test.lisp= runs them with the libraries of a Lem source folder:
+
+#+begin_src sh
+sbcl --non-interactive --load /path/to/lem/.qlot/setup.lisp --load scripts/test.lisp
+#+end_src
+
+* License
+
+MIT
